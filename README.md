@@ -70,7 +70,7 @@ This project delivers an end-to-end prognostic system trained on the **NASA C-MA
 
 This project utilizes the benchmark **NASA C-MAPSS FD001** (*Commercial Modular Aero-Propulsion System Simulation*) dataset:
 
-- **Source:** NASA Ames Prognostics Center of Excellence (PCoE). [Download NASA C-MAPSS Dataset](https://data.nasa.gov/dataset/C-MAPSS-Aircraft-Engine-Simulator-Data/xaut-bemq)
+- **Source:** NASA Ames Prognostics Center of Excellence (PCoE). [Download NASA C-MAPSS Dataset (zip)](https://zenodo.org/records/15346912/files/CMAPSSData.zip?download=1)
 - **Engines:** 100 engines in the training set (run to failure) and 100 engines in the test set (truncated prior to failure).
 - **Operating Conditions:** Single operating condition (Sea Level).
 - **Fault Mode:** High-Pressure Compressor (HPC) degradation.
