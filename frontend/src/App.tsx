@@ -1,5 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import Papa from 'papaparse';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 
 import { Navbar } from './components/Navbar';
 import { Stepper } from './components/Stepper';
@@ -18,7 +17,6 @@ import { useFlowState } from './hooks/useFlowState';
 import {
   getHealth,
   getModelInfo,
-  getSampleInput,
   predictRul,
   ApiError,
 } from './api/client';
@@ -75,57 +73,15 @@ export const App: React.FC = () => {
     fetchStatus();
   }, [fetchStatus]);
 
-  // Load example dataset (healthy or worn)
-  const handleLoadExample = useCallback(
-    async (type: 'healthy' | 'worn') => {
-      const csvPath = type === 'healthy' ? '/examples/healthy.csv' : '/examples/degraded.csv';
-      try {
-        const resp = await fetch(csvPath);
-        if (!resp.ok) throw new Error('File not found');
-        const csvText = await resp.text();
+  // Request cancellation tracker for in-flight predictions
+  const analysisRequestIdRef = useRef<number>(0);
 
-        Papa.parse<Record<string, string>>(csvText, {
-          header: true,
-          skipEmptyLines: true,
-          complete: (results) => {
-            const rows = results.data;
-            const rowsToUse = rows.slice(-windowSize);
-            const parsed = rowsToUse.map((r) => featureNames.map((col) => Number(r[col]) || 0));
-
-            dispatch({
-              type: 'SET_READINGS',
-              readings: parsed,
-              fileInfo: {
-                name: `${type}_engine.csv`,
-                totalRows: rows.length,
-                size: csvText.length,
-              },
-            });
-            showToast(`Loaded ${type} engine example (${parsed.length} cycles)`, 'success');
-          },
-        });
-      } catch {
-        // Fallback to /sample-input
-        try {
-          const sample = await getSampleInput();
-          dispatch({
-            type: 'SET_READINGS',
-            readings: sample.payload.readings,
-            fileInfo: {
-              name: 'sample_engine.csv',
-              totalRows: sample.payload.readings.length,
-              size: 2048,
-            },
-          });
-          showToast('Loaded baseline sample engine data', 'success');
-        } catch (err: unknown) {
-          const msg = err instanceof Error ? err.message : 'Failed to load example data';
-          showToast(msg, 'error');
-        }
-      }
-    },
-    [featureNames, windowSize, dispatch, showToast]
-  );
+  // Reset entire application state to Landing and refresh health
+  const handleResetAndHome = useCallback(() => {
+    analysisRequestIdRef.current += 1;
+    dispatch({ type: 'RESET_FLOW' });
+    fetchStatus();
+  }, [dispatch, fetchStatus]);
 
   // Execute prediction with minimum 1.2s display time
   const handleRunAnalysis = useCallback(async () => {
@@ -134,6 +90,7 @@ export const App: React.FC = () => {
       return;
     }
 
+    const currentRequestId = ++analysisRequestIdRef.current;
     dispatch({ type: 'START_ANALYSIS' });
 
     try {
@@ -143,9 +100,18 @@ export const App: React.FC = () => {
         new Promise((resolve) => setTimeout(resolve, 1300)),
       ]);
 
+      // If user reset or initiated another request, discard result
+      if (analysisRequestIdRef.current !== currentRequestId) {
+        return;
+      }
+
       dispatch({ type: 'ANALYSIS_SUCCESS', prediction: predictionResp });
       showToast('Analysis completed successfully', 'success');
     } catch (err: unknown) {
+      if (analysisRequestIdRef.current !== currentRequestId) {
+        return;
+      }
+
       const message =
         err instanceof ApiError
           ? err.message
@@ -167,7 +133,7 @@ export const App: React.FC = () => {
         modelInfo={modelInfo}
         isLoadingHealth={isLoadingHealth}
         theme={theme}
-        onRefreshHealth={fetchStatus}
+        onResetAndHome={handleResetAndHome}
         onToggleTheme={toggleTheme}
       />
 
@@ -202,7 +168,6 @@ export const App: React.FC = () => {
               dispatch({ type: 'SET_READINGS', readings: newReadings, fileInfo })
             }
             onClearData={() => dispatch({ type: 'CLEAR_DATA', windowSize, nFeatures })}
-            onLoadExample={handleLoadExample}
             onOpenHelpDrawer={() => dispatch({ type: 'TOGGLE_HELP_DRAWER', open: true })}
             onStartAnalyse={handleRunAnalysis}
           />

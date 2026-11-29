@@ -3,13 +3,10 @@ import Papa from 'papaparse';
 import {
   UploadCloud,
   FileSpreadsheet,
-  Download,
   AlertTriangle,
   RotateCcw,
   ClipboardPaste,
   HelpCircle,
-  Sparkles,
-  RefreshCw,
   ArrowRight,
   FileCheck,
 } from 'lucide-react';
@@ -27,7 +24,6 @@ interface DataStepProps {
   onTabChange: (tab: 'upload' | 'manual') => void;
   onDataChange: (newReadings: number[][], fileInfo?: UploadedFileInfo | null) => void;
   onClearData: () => void;
-  onLoadExample: (type: 'healthy' | 'worn') => Promise<void>;
   onOpenHelpDrawer: () => void;
   onStartAnalyse: () => void;
 }
@@ -42,15 +38,12 @@ export const DataStep: React.FC<DataStepProps> = ({
   onTabChange,
   onDataChange,
   onClearData,
-  onLoadExample,
   onOpenHelpDrawer,
   onStartAnalyse,
 }) => {
   const [csvError, setCsvError] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState<boolean>(false);
   const [isPasteModalOpen, setIsPasteModalOpen] = useState<boolean>(false);
-  const [showExamplesMenu, setShowExamplesMenu] = useState<boolean>(false);
-  const [isLoadingExample, setIsLoadingExample] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -70,7 +63,7 @@ export const DataStep: React.FC<DataStepProps> = ({
 
   if (readings.length === 0) {
     validationMessage = {
-      text: 'No sensor data loaded. Upload a CSV or select an example.',
+      text: 'No sensor data loaded. Upload a CSV or enter sensor readings manually.',
       isError: true,
     };
   } else if (readings.length < windowSize) {
@@ -161,21 +154,6 @@ export const DataStep: React.FC<DataStepProps> = ({
     });
   };
 
-  const handleDownloadTemplate = () => {
-    const csvContent = Papa.unparse({
-      fields: featureNames,
-      data: readings.length > 0 ? readings : [new Array(nFeatures).fill(0)],
-    });
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `engine_template_${windowSize}x${nFeatures}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
   // Editable table cell modification
   const handleCellChange = (rowIndex: number, colIndex: number, valueStr: string) => {
     const val = parseFloat(valueStr);
@@ -186,16 +164,6 @@ export const DataStep: React.FC<DataStepProps> = ({
       return nextRow;
     });
     onDataChange(nextReadings, null);
-  };
-
-  const loadExample = async (type: 'healthy' | 'worn') => {
-    setIsLoadingExample(type);
-    setShowExamplesMenu(false);
-    try {
-      await onLoadExample(type);
-    } finally {
-      setIsLoadingExample(null);
-    }
   };
 
   return (
@@ -340,18 +308,6 @@ export const DataStep: React.FC<DataStepProps> = ({
               <div className="leading-relaxed">{csvError}</div>
             </div>
           )}
-
-          {/* Download Template quiet text link */}
-          <div className="flex items-center justify-between text-xs pt-1">
-            <button
-              type="button"
-              onClick={handleDownloadTemplate}
-              className="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 inline-flex items-center gap-1.5 transition-colors"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Download template CSV ({windowSize}x{nFeatures})</span>
-            </button>
-          </div>
         </div>
       )}
 
@@ -434,51 +390,8 @@ export const DataStep: React.FC<DataStepProps> = ({
         </div>
       )}
 
-      {/* Examples link & Help Drawer link row */}
-      <div className="flex flex-wrap items-center justify-between text-xs pt-1 border-t border-slate-200/60 dark:border-slate-800/60">
-        {/* Quiet text link: "Don't have data? Try an example" */}
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setShowExamplesMenu((prev) => !prev)}
-            className="text-slate-500 dark:text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 inline-flex items-center gap-1.5 transition-colors font-medium py-1"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-            <span>Don&apos;t have data? Try an example</span>
-          </button>
-
-          {showExamplesMenu && (
-            <div className="absolute left-0 bottom-full mb-2 w-56 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-1.5 z-30 space-y-1">
-              <button
-                type="button"
-                onClick={() => loadExample('healthy')}
-                disabled={isLoadingExample !== null}
-                className="w-full text-left px-3 py-2 rounded-xl text-xs hover:bg-slate-50 dark:hover:bg-slate-700/60 flex items-center justify-between"
-              >
-                <div>
-                  <div className="font-bold text-slate-900 dark:text-white">Healthy engine</div>
-                  <div className="text-[11px] text-slate-400">Nominal sensor readings (~115 cycles left)</div>
-                </div>
-                {isLoadingExample === 'healthy' && <RefreshCw className="w-3.5 h-3.5 animate-spin text-sky-500" />}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => loadExample('worn')}
-                disabled={isLoadingExample !== null}
-                className="w-full text-left px-3 py-2 rounded-xl text-xs hover:bg-slate-50 dark:hover:bg-slate-700/60 flex items-center justify-between"
-              >
-                <div>
-                  <div className="font-bold text-slate-900 dark:text-white">Worn engine</div>
-                  <div className="text-[11px] text-slate-400">Degraded readings (~25 cycles left)</div>
-                </div>
-                {isLoadingExample === 'worn' && <RefreshCw className="w-3.5 h-3.5 animate-spin text-sky-500" />}
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* "What data do I need?" side drawer link */}
+      {/* Help Drawer link row */}
+      <div className="flex items-center justify-end text-xs pt-1">
         <button
           type="button"
           onClick={onOpenHelpDrawer}

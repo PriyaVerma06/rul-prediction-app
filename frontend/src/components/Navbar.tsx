@@ -8,7 +8,7 @@ interface NavbarProps {
   modelInfo: ModelInfoResponse | null;
   isLoadingHealth: boolean;
   theme: Theme;
-  onRefreshHealth: () => void;
+  onResetAndHome: () => void;
   onToggleTheme: () => void;
 }
 
@@ -17,7 +17,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   modelInfo,
   isLoadingHealth,
   theme,
-  onRefreshHealth,
+  onResetAndHome,
   onToggleTheme,
 }) => {
   const isOnline = health?.status === 'healthy';
@@ -93,13 +93,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           )}
 
-          {/* Refresh backend status */}
+          {/* Reset app and refresh backend status */}
           <button
-            onClick={onRefreshHealth}
-            disabled={isLoadingHealth}
-            title="Refresh backend status"
-            aria-label="Refresh backend status"
-            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors disabled:opacity-50"
+            onClick={onResetAndHome}
+            title="Reset and go to home"
+            aria-label="Reset and go to home"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           >
             <RefreshCw className={`w-4 h-4 ${isLoadingHealth ? 'animate-spin text-sky-600' : ''}`} />
           </button>

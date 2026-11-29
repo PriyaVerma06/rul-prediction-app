@@ -88,8 +88,12 @@ function flowReducer(state: FlowState, action: FlowAction): FlowState {
       return {
         ...state,
         step: 'landing',
+        readings: [],
         prediction: null,
         analysisError: null,
+        uploadedFileInfo: null,
+        activeInputTab: 'upload',
+        isHelpDrawerOpen: false,
       };
     default:
       return state;
